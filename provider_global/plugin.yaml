@@ -1,0 +1,5 @@
+name: workbuddy-global
+kind: model-provider
+version: 0.33.0
+description: WorkBuddy 国际版模型（本机回环服务）— 由 hermes-workbuddy-connect 安装
+author: 代维宁

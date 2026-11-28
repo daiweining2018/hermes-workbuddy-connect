@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>账号池 preview</title>
+<link rel="stylesheet" href="/desktop/ui/upstream-card.css">
+<link rel="stylesheet" href="/desktop/ui/card-extra.css">
+<style>
+  :root {
+    --dsw-alias-bg-layer-1: #1b1c20;
+    --dsw-alias-bg-layer-2: #24262c;
+    --dsw-alias-bg-layer-3: #2a2c33;
+    --dsw-alias-border-l1: #2c2d31;
+    --dsw-alias-border-l2: #3a3d45;
+    --dsw-alias-label-primary: #e6e6e6;
+    --dsw-alias-label-secondary: #c6c9d0;
+    --dsw-alias-label-tertiary: #999;
+    --dsw-alias-brand-primary: #5686fe;
+    --dsw-alias-state-warn-primary: #f59e0b;
+    --dsw-alias-state-error-primary: #ef4444;
+  }
+  html, body { margin: 0; background: #14151a; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; color: #e6e6e6; }
+  /* 560px is the pane width the plugin asks for. */
+  #pane { width: 560px; margin: 0; padding: 12px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="pane"></div>
+<script type="module">
+import * as card from '/desktop/ui/card.js';
+
+const STATUS = {
+  ok: true,
+  accounts: [
+    { id: 'a1', nickname: '国内账号A', backend: 'domestic', active: true },
+    { id: 'a2', nickname: '测试账号B', backend: 'domestic', active: false },
+    { id: 'a3', nickname: 'TestAccount', backend: 'domestic', active: false },
+    { id: 'a4', nickname: '测试账号C', backend: 'domestic', active: false },
+  ],
+  web: {
+    account: {},
+    pool: {
+      memberAccountIds: ['a1', 'a2', 'a3', 'a4'],
+      effectiveMemberAccountIds: ['a1', 'a2', 'a3', 'a4'],
+      targetModelId: 'quick-answer',
+      probeInputTokens: 25000,
+      hiddenAccounts: [],
+      checkinSupported: true,
+      ghostMembers: [{ id: 'g1', name: '测试账号D' }, { id: 'g2', name: '测试账号C' }, { id: 'g3', name: '测试账号E' }],
+      orderMode: 'auto',
+      probes: {},
+    },
+    poolAccounts: [
+      { id: 'a1', excludedBy: null },
+      { id: 'a2', excludedBy: null },
+      { id: 'a3', excludedBy: null },
+      { id: 'a4', excludedBy: null },
+    ],
+    checkin: { todayCheckedIn: true, streakDays: 33, nextStreakDay: 60, claimButtonText: '签到' },
+    credits: { totalRemaining: 14175, packages: [] },
+    accountCredits: [
+      { id: 'a1', liveRemaining: 4489, expiringSoon: 0, nearestExpiryMs: null, excludedBy: null },
+      { id: 'a2', liveRemaining: 3785, expiringSoon: 0, nearestExpiryMs: null, excludedBy: null },
+      { id: 'a3', liveRemaining: 3095, expiringSoon: 0, nearestExpiryMs: null, excludedBy: null },
+      { id: 'a4', liveRemaining: 2806, expiringSoon: 0, nearestExpiryMs: null, excludedBy: null },
+    ],
+    models: [
+      { id: 'quick-answer', name: 'Hy4 flash', multiplier: '0' },
+      { id: 'glm-5.2', name: 'GLM-5.2', multiplier: '1' },
+    ],
+    tps: {},
+    recovery: {},
+    poolCheckinToday: ['a1', 'a2'],
+  },
+};
+
+const ctx = {
+  rest: async (path, init) => {
+    if (path.startsWith('/status')) return STATUS;
+    if (path === '/device-profile') return { ok: true, mode: 'virtual' };
+    if (path === '/regions') return { ok: true, regions: [{ id: 'cn', label: 'CN', accounts: 4, enabled: true, locked: true }] };
+    if (path === '/models') return { ok: true, models: STATUS.web.models };
+    // 扫码登录的真实形状：/accounts/login 立刻返回 auth_url，随后前端轮询 job。
+    // 这里给一条足够长的真实感 URL，好让预览页的二维码走真正的编码路径（短假串会让
+    // 二维码退化成 v1，看不出长 URL 时的版本选择对不对）。
+    if (path === '/accounts/login') {
+      // 字段名必须是后端真实返回的 `auth_url`（card.js 读的是这个），不是 authUrl。
+      return {
+        ok: true,
+        id: 'preview-job',
+        auth_url: 'https://open.workbuddy.cn/oauth/authorize?client_id=wb-desktop&state=8f3a2e1c9b&redirect_uri=https%3A%2F%2F127.0.0.1%3A8791%2Fcallback',
+      };
+    }
+    if (path.startsWith('/accounts/login/')) return { ok: true, status: 'pending' };
+    // 导出接口真实返回的是 `{ok, json, scoped}`，`json` 是一段 JSON 文本。
+    // 少了它前端会走失败分支，导出的 Blob 永远拿不到。
+    if (path === '/transfer/export') {
+      return {
+        ok: true,
+        scoped: false,
+        json: JSON.stringify({
+          version: 1,
+          exportedAt: '2026-11-26T10:43:16Z',
+          accounts: STATUS.accounts.map((a) => ({
+            id: a.id, nickname: a.nickname, backend: a.backend, accessToken: 'preview-token',
+          })),
+        }),
+      };
+    }
+    if (path === '/transfer/preview') {
+      return {
+        ok: true, total: 2,
+        accounts: [
+          { index: 0, nickname: 'TestAccount', backend: 'domestic', hasToken: true },
+          { index: 1, nickname: 'Wei', backend: 'domestic', hasToken: true },
+        ],
+      };
+    }
+    if (path === '/transfer/import') return { ok: true, imported: 2 };
+    // 排序模式写进来以后要能被 /status 读到，否则切换到手动再取状态又回到 auto，
+    // 预览里永远看不到 ↑↓ 箭头——看到的会是「按钮没反应」这个假象。
+    if (path === '/pool/manual-order') {
+      const ids = (init && init.body && init.body.ids) || [];
+      STATUS.web.pool.orderMode = ids.length ? 'manual' : 'auto';
+      STATUS.web.pool.orderAccountIds = ids;
+      // The real backend re-sorts `accounts` by the manual order before returning /status
+      // (pool.py: apply_manual_order). Without this the arrows save correctly and the rows
+      // never move — which reads exactly like a broken button.
+      if (ids.length) {
+        const rank = new Map(ids.map((id, index) => [id, index]));
+        STATUS.accounts.sort((a, b) => {
+          const ra = rank.has(a.id) ? rank.get(a.id) : 1e6;
+          const rb = rank.has(b.id) ? rank.get(b.id) : 1e6;
+          return ra - rb;
+        });
+      }
+      return { ok: true };
+    }
+    if (path === '/pool/order') {
+      STATUS.web.pool.orderMode = 'auto';
+      return { ok: true };
+    }
+    return { ok: true };
+  },
+};
+
+// `paneOnly: true` — this page exists to show what the SIDE PANE shows. Mounting the
+// full card here would preview a surface the pane never renders (title bar, region
+// switch, eight tabs), which is exactly the mismatch this page is meant to catch.
+// `mountCard` now returns `{ paint, unmount }`; a preview page that reloads keeps the
+// handle so the poll timers and the injected <style> go with it instead of stacking.
+window.__card = card.mountCard(document.getElementById('pane'), { ctx, locale: 'zh', paneOnly: true });
+window.__ready = true;
+</script>
+</body>
+</html>

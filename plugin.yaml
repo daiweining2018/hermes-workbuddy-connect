@@ -1,0 +1,20 @@
+name: hermes-workbuddy-connect
+kind: standalone
+version: 0.33.0
+description: "把 WorkBuddy（国内版/国际版）的模型、账号池、积分与签到接入 Hermes：本地服务自动启动，模型以 workbuddy provider 出现。"
+author: 代维宁
+provides_tools:
+  - workbuddy_status
+  - workbuddy_models
+  - workbuddy_accounts
+  - workbuddy_checkin
+  - workbuddy_login
+  - workbuddy_service
+  - workbuddy_image
+  - workbuddy_video
+  - workbuddy_probe
+provides_hooks:
+  - on_session_open
+  - on_session_start
+provides_commands:
+  - workbuddy

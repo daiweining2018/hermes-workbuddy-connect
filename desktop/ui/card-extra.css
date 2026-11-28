@@ -1,0 +1,601 @@
+/* Our overrides on top of the verbatim upstream stylesheet.
+ *
+ * Kept in a separate file on purpose: `upstream-card.css` must stay byte-identical
+ * to dsh-connect-workbuddy so it can be re-copied after an upstream change. Anything
+ * that is OUR layout decision lives here, and every rule names the reason.
+ */
+
+/* Upstream's account row is a CSS-grid item (`grid-area: account`) inside its pool
+ * table. We render it as a plain flex row, so it needs to be told to behave. */
+.dsm-workbuddy-pool-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  /* Uniform row height: a row with an action button used to be 15px taller than one
+   * without, which made the list look ragged. */
+  min-height: 44px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.18));
+}
+
+.dsm-workbuddy-pool-account:last-child {
+  border-bottom: 0;
+}
+
+/* Upstream gives the select a 200px min-width for its table column; in a flex row
+ * that squeezes the name to one character per line ("参 与 轮 换" vertically). */
+.dsm-workbuddy-pool-account-select {
+  min-width: 0;
+  flex: none;
+  margin: 0;
+}
+
+.dsm-workbuddy-pool-account-name {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsm-workbuddy-pool-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* The per-row meta line (region · expiry · balance) must not wrap either. */
+.dsm-workbuddy-pool-account .dsm-workbuddy-pref-hint {
+  white-space: nowrap;
+}
+
+/* Our rows are buttons/labels inside a flex row; keep them from stretching. */
+.dsm-workbuddy-pool-actions button,
+.dsm-workbuddy-pool-actions label {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The meta line must truncate, not wrap: a row that grows to two lines because one
+ * account has a 切换 button breaks the rhythm of the list. */
+.dsm-workbuddy-pool-account-name > .dsm-workbuddy-pref-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Row buttons must not make a row taller than a row without one: the pool list
+ * looked ragged because a 32px button plus padding pushed one row to 64px. */
+.dsm-workbuddy-pool-actions .dsm-workbuddy-page-back {
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ── model rows ────────────────────────────────────────────────────────────────
+ * The layout now comes entirely from upstream's own classes (`.dsm-workbuddy-model`
+ * is a one-column grid of three lines; head/meta/probe-row carry their own flex). Only
+ * the probe row needs a rule, because upstream nests it inside the meta line while we
+ * render it as its own line.
+ */
+.dsm-workbuddy-model-probe-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding-inline-start: 22px; /* the name's indent: checkbox box + its 8px gap */
+}
+
+/* The model grid is one column of minmax(0,1fr); a long meta line must wrap, not widen
+ * the card (measured: a horizontal scrollbar appeared before this rule). */
+.dsm-workbuddy-model,
+.dsm-workbuddy-model > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+
+
+
+/* Channel-activity strip (diagnostics tab).
+
+ *
+
+ * Hermes' counterpart of the upstream CodebuddyLive pill. That one describes a
+
+ * child CLI agent this plugin started; Hermes is already the agent, so what is
+
+ * worth showing is the channel itself: requests today, failures, median speed
+
+ * and the shim's own verdict. The dot carries only the health signal, so a
+
+ * failure count is visible without reading the text.
+
+ */
+
+.dsm-workbuddy-activity {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  padding: 6px 0;
+
+  font-size: 12px;
+
+  color: var(--dsw-alias-label-secondary, inherit);
+
+}
+
+
+
+.dsm-workbuddy-activity-dot {
+
+  flex: none;
+
+  width: 7px;
+
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: var(--dsw-alias-state-success-primary, #22c55e);
+
+}
+
+
+
+.dsm-workbuddy-activity-dot-warn {
+
+  background: var(--dsw-alias-state-warn-primary, #e0a32e);
+
+}
+
+
+
+.dsm-workbuddy-activity-text {
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+
+
+.dsm-workbuddy-activity-verdict {
+
+  color: var(--dsw-alias-label-tertiary, #9aa0a8);
+
+}
+
+
+
+
+
+/* Probe outcome tones (accounts table, probe column).
+
+ *
+
+ * `upstream._outcome_of` classifies eleven refusals, and the remedy differs at each
+
+ * scale: wait out a rate limit, add credit, re-login, rewrite the prompt. Colour is
+
+ * what makes that visible at a glance; the words alone were reading as one state.
+
+ * Base typography is copied from `.dsm-workbuddy-pref-hint` so the cell does not
+
+ * change shape when a result replaces the dash.
+
+ */
+
+.dsm-workbuddy-probe-outcome {
+
+  color: var(--dsw-alias-label-tertiary, #999);
+
+  font-size: 12px;
+
+  line-height: 17px;
+
+}
+
+
+
+/* A capacity or throttling problem is transient — amber, not red: the account is fine. */
+
+.dsm-workbuddy-probe-rate-limited,
+
+.dsm-workbuddy-probe-model-busy,
+
+.dsm-workbuddy-probe-account-restricted {
+
+  color: var(--dsw-alias-state-warn-primary, #f59e0b);
+
+}
+
+
+
+/* Money, credentials and refusals need a human — red. */
+
+.dsm-workbuddy-probe-out-of-credit,
+
+.dsm-workbuddy-probe-credential-rejected,
+
+.dsm-workbuddy-probe-channel-rejected,
+
+.dsm-workbuddy-probe-policy-rejected,
+
+.dsm-workbuddy-probe-failed,
+
+.dsm-workbuddy-probe-not-found {
+
+  color: var(--dsw-alias-state-error-primary, #ef4444);
+
+}
+
+/* ── 账号池: the pieces upstream's stylesheet does not have ────────────────────
+ *
+ * The pool page is assembled from upstream's own classes wherever one exists
+ * (`.dsm-workbuddy-pool-set`, `-table`, `-row`, `-sortseg`, `-select`, …), and only the
+ * blocks this port added are styled here. Every rule below belongs to an element that
+ * would otherwise render as an unstyled div: a warning that looks like body text is not
+ * a warning.
+ */
+
+/* 已选 4 / 4 — sits between the count and the 全选 button, so it must not stretch. */
+.dsm-workbuddy-pool-count {
+  flex: none;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-tertiary, #999);
+}
+
+/* Status banners (rejected credentials, signed out, a pool that cannot serve).
+ * Upstream only styles `.dsm-workbuddy-pool-warn`; ours carries `-warning` plus a
+ * per-kind suffix so a test can tell "all busy" from "signed out". */
+.dsm-workbuddy-pool-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-warn-primary, #f59e0b);
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+/* A credential problem needs a human, so it reads red while a capacity problem (the
+ * all-busy case) stays amber. */
+.dsm-workbuddy-pool-warning-all-busy {
+  color: var(--dsw-alias-state-error-primary, #ef4444);
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* Ghost members: the account is still in pool.json but its sign-in is gone. Listed with
+ * a per-name ✕, so the row wraps instead of scrolling. */
+.dsm-workbuddy-pool-warning-ghosts,
+.dsm-workbuddy-pool-ghosts {
+  align-items: flex-start;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+  background: rgba(127, 127, 127, 0.08);
+  border-color: var(--dsw-alias-border-l2, #3a3d45);
+}
+
+.dsm-workbuddy-pool-warning-ghosts > span:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* The unsaved-changes line. Amber like `.dsm-workbuddy-pool-dirty`, but on its own bar
+ * because it appears above the table as well as beside the save buttons. */
+.dsm-workbuddy-pool-draft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  margin: 10px 0;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-state-warn-primary, #f59e0b);
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+.dsm-workbuddy-pool-draft-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dsm-workbuddy-pool-draft-error {
+  color: var(--dsw-alias-state-error-primary, #ef4444);
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* 扫码登录 / 导出账号 / 导入账号. A row of its own above 更多设置, separated by a rule
+ * so it does not read as another batch verb. */
+.dsm-workbuddy-pool-account-bar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dsw-alias-border-l2, #36373b);
+}
+
+.dsm-workbuddy-pool-account-bar a {
+  font-size: 12px;
+  color: var(--dsw-alias-brand-primary, #5686fe);
+  word-break: break-all;
+}
+
+/* The serving dot in front of a member name. Green only while the row is the one being
+ * used, grey otherwise — the colour IS the state, so the dot needs a size and a colour
+ * even when it carries no text. */
+.dsm-workbuddy-pool-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsw-alias-label-tertiary, #6b7280);
+}
+
+.dsm-workbuddy-pool-dot-on {
+  background: var(--dsw-alias-state-success-primary, #22c55e);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+/* Batch progress: "2/4" plus a bar. Without a bar the only signal was a disabled button,
+ * which reads the same at 1/4 and at 4/4. */
+.dsm-workbuddy-batch-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.dsm-workbuddy-batch-bar {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-3, #2a2c33);
+}
+
+.dsm-workbuddy-batch-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary, #5686fe);
+  transition: width 160ms linear;
+}
+
+/* ── 账号池：与上游「账号池」页对齐的几处补充 ────────────────────────────────
+ *
+ * 只补上游没写的类，不改 upstream-card.css：那份文件与上游字节一致，改动会在下一次
+ * 同步时被覆盖，也会让「与上游一致」这件事失去意义。
+ */
+
+/* 齿轮：设备身份入口。上游把它做成只有图标的方形按钮，夹在「测试」前面，三个按钮
+ * 因此宽度不等——这里只给它一个等高的方框，剩下的交给按钮组的 gap。 */
+.dsm-workbuddy-pool-gear {
+  flex: none;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dsw-alias-border-l2, #3a3d45);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dsm-workbuddy-pool-gear:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-3, #2a2c33);
+  color: var(--dsw-alias-label-primary, #e8eaed);
+}
+
+.dsm-workbuddy-pool-gear:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+/* 批量动词条：上游是一行平铺的按钮，没有标题。行内不需要 copy 列，所以让它整行占满
+ * 并靠左起排——留一个空的 copy 列会把按钮推到中间。 */
+.dsm-workbuddy-pool-batch .dsm-workbuddy-pool-set-ctl {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* 选号顺序并入「全选 / 全不选」那一行：同一件事（哪些号在池里、按什么顺序），
+ * 上游也只给了一行。分段控件与按钮同高，中间用一条竖线隔开。 */
+.dsm-workbuddy-pool-set-ctl .dsm-workbuddy-pool-sortseg {
+  margin-inline-start: 6px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #2c2d31);
+}
+
+/* 批量动词的即时回显。活动记录固定在面板最底部，而按钮在顶部——560px 窄栏里两者相距
+ * 1600px 以上，动作成功也要滚两屏才看得见，用户会以为「点了没反应」。这里把最新一条
+ * 紧贴按钮行显示，配色与活动记录里的同名 tone 保持一致。 */
+.dsm-workbuddy-pool-echo {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 6px 0 0;
+  padding: 7px 14px;
+  border-radius: 6px;
+  /* No background fill: the pane's own layer colour is not a variable this plugin can
+   * count on, and a hardcoded one clashes in light mode. A left rule marks the block
+   * without painting over the surface underneath. */
+  border-inline-start: 2px solid var(--dsw-alias-label-tertiary, #999);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.dsm-workbuddy-pool-echo-ok {
+  border-inline-start-color: var(--dsw-alias-state-success-primary, #22a06b);
+}
+
+.dsm-workbuddy-pool-echo-error {
+  border-inline-start-color: var(--dsw-alias-state-error-primary, #ef4444);
+}
+
+.dsm-workbuddy-pool-echo-time {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-tertiary, #999);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsm-workbuddy-pool-echo-text {
+  flex: 1 1 auto;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+  overflow-wrap: anywhere;
+}
+
+.dsm-workbuddy-pool-echo-ok .dsm-workbuddy-pool-echo-text {
+  color: var(--dsw-alias-state-success-primary, #22a06b);
+}
+
+.dsm-workbuddy-pool-echo-error .dsm-workbuddy-pool-echo-text {
+  color: var(--dsw-alias-state-error-primary, #ef4444);
+}
+
+/* ---- 扫码登录：二维码 + 说明 + 纯文本链接 ---- */
+/* 二维码必须白底黑码才能被扫。pane 是深色的，直接放上去对比度不够，
+   所以这里刻意写死白底——这是二维码的物理要求，不是配色选择。 */
+.dsm-workbuddy-login-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.dsm-workbuddy-login-qr-svg {
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 8px;
+  box-sizing: content-box;
+}
+
+.dsm-workbuddy-login-qr-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+}
+
+/* 链接是给扫不了码的人留的后路（比如在手机上看这个面板），所以做得克制、不抢眼。 */
+.dsm-workbuddy-login-qr-link {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary, #999);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+/* 导出/导入的结果回执：一句话就够，成功与失败靠颜色区分。 */
+.dsm-workbuddy-pool-file-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+}
+
+/* 导入的第二步：选完文件、看过回执之后才写库，所以这个按钮必须比「选择文件」更显眼
+   —— 否则用户会以为导入已经完成了，直接关掉面板。 */
+.dsm-workbuddy-page-confirm {
+  border-color: var(--dsw-alias-brand-primary, #4f7cff);
+  color: var(--dsw-alias-brand-primary, #4f7cff);
+  font-weight: 600;
+}
+
+/* 能力 面板现在是三段叠在一个 tab 里（开关 / 视觉清单 / 生成模型）。
+   每段自己都是 .dsm-workbuddy-panel（margin:0），直接相邻会连成一片，
+   所以只在它们之间放一条分隔线，不加卡片套卡片。 */
+.dsm-workbuddy-cap-section + .dsm-workbuddy-cap-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.24));
+}
+
+
+/* ── 每账号设备身份行 ────────────────────────────────────────────────────────
+ * 这一行原先复用勾选行的 `.dsm-workbuddy-pref`（flex，名字与控件左右相对）。
+ * 但勾选行的右侧只有一个 15px 的方框，而这里右侧是两个输入框加两个按钮；
+ * 在窄宽度下左侧的被压到 0 宽，中文账号名就被拆成一行一个字竖着排下来。
+ *
+ * 下面改成两行网格：名字自己占第一行、控件占第二行。名字那格显式给
+ * min-width:0 + 省略号，这样它是被裁剪而不是被挤压——挤压会换行，裁剪不会。
+ */
+.dsm-workbuddy-idrow {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #c6c9d0);
+}
+
+.dsm-workbuddy-idrow-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dsm-workbuddy-idrow-copy > .dsm-workbuddy-pref-label,
+.dsm-workbuddy-idrow-copy > .dsm-workbuddy-pref-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 窄的时候让输入框各占一半、按钮不换行；宽的时候输入框吃掉多余空间。 */
+.dsm-workbuddy-idrow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsm-workbuddy-idrow-actions input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.dsm-workbuddy-idrow-actions button {
+  flex: none;
+  white-space: nowrap;
+}
